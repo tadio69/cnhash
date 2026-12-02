@@ -1,0 +1,6 @@
+# Configuration JPA pour les tests de collision
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true

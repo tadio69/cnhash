@@ -1,7 +1,8 @@
 spring:
   application:
     name: cnhash
-
+  profiles:
+    active: dev
   # Connexion à PostgreSQL
   datasource:
     url: jdbc:postgresql://localhost:5432/cnhashdb
@@ -9,11 +10,8 @@ spring:
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
-  # Configuration JPA pour les tests de collision
   jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: true
+    open-in-view: false
 
   # Activation de l'AOP pour mesures de performance
   aop:
