@@ -1,91 +1,95 @@
 # cnhash
 
-**cnhash** est un projet Java modulaire utilisant **Spring Boot** et **Maven**.  
-Le projet permet de **créer le hash d'une entrée (reconvertie en UTF-8)** et de tester ses propriétés:
+cnhash est un service REST de hachage cryptographique SHA-256, écrit en Java avec Spring Boot et Maven. Il repose sur une implémentation propre de SHA-256 (classe `Sha256`), validée par les vecteurs de test du NIST et comparée à celle de la JVM à chaque build.
 
-- **Irréversibilité** : impossible de retrouver l’entrée d’origine à partir du hash
-- **Résistance aux collisions** : deux entrées différentes ne produisent pas le même hash
-- **Robustesse** : tolérance aux petites variations de l’entrée
-- **Déterminisme** : la même entrée produit toujours le même hash
-Le projet est structuré en modules Maven:
+Le projet permet de calculer le hash d'une entrée (encodée en UTF-8), de vérifier un hash, et d'illustrer les propriétés d'une fonction de hachage :
 
-- `cnhash-core` : contient la logique métier et les classes utilitaires.
-- `cnhash-api` : contient l’API REST, basée sur Spring Boot, exposant les fonctionnalités du core.
+* **Irréversibilité** : il est pratiquement impossible de retrouver l'entrée d'origine à partir du hash.
+* **Résistance aux collisions** : il est pratiquement impossible de trouver deux entrées différentes qui produisent le même hash.
+* **Effet avalanche** : une petite variation de l'entrée change complètement le hash.
+* **Déterminisme** : la même entrée produit toujours le même hash.
 
----
+> SHA-256 n'est pas adapté au stockage de mots de passe (trop rapide). Le hachage de mots de passe (salage, Argon2) est prévu pour une version ultérieure.
 
-## Structure du projet
+## Modules
 
+* `core` : logique métier en Java pur, sans Spring (`Sha256`, services de hachage et de vérification).
+* `api` : couche REST (contrôleurs, DTO, persistance). C'est une bibliothèque, sans classe de démarrage.
+* `cnhash-app` : assemblage de l'application (`CnhashApplication`, fichiers `application*.yaml`). C'est lui qui produit le jar exécutable.
+
+Dépendances : `cnhash-app → api → core`, jamais l'inverse.
+
+## Structure
+
+```
 cnhash/
-├─ pom.xml # POM parent
-├─ core/ # Module core
-│ ├─ pom.xml
-│ └─ src/main/java/... # Classes métier
-├─ api/ # Module API
-│ ├─ pom.xml
-│ └─ src/main/java/... # Application Spring Boot et contrôleurs
-
----
+├─ pom.xml            # POM parent
+├─ core/              # Module core
+│  ├─ pom.xml
+│  └─ src/main/java/...
+├─ api/               # Module API
+│  ├─ pom.xml
+│  └─ src/main/java/...
+└─ cnhash-app/        # Module de démarrage
+   ├─ pom.xml
+   └─ src/main/
+      ├─ java/...
+      └─ resources/   # application.yaml, application-dev.yaml, application-prod.yaml
+```
 
 ## Prérequis
 
-- Java 21
-- Maven 3.6.3+
-- Un IDE compatible Java (IntelliJ IDEA, Eclipse, VSCode...)
-- (Optionnel) Postman ou tout autre client REST pour tester l’API
+* Java 21
+* PostgreSQL 16, avec une base `cnhashdb`
+* Les variables d'environnement `DB_USER` et `DB_PASSWORD` (jamais versionnées)
+* (Optionnel) Postman ou un autre client REST
 
----
+Maven n'a pas besoin d'être installé : le wrapper `mvnw` est fourni.
 
-## Compilation et Build
+## Configuration
 
-Pour compiler et installer les modules dans le repository local Maven :
+Trois profils Spring sont disponibles : `dev` (par défaut), `test` et `prod`. Pour en choisir un autre :
 
-mvn clean install
+    --spring.profiles.active=prod
 
-Cela build:
+Les identifiants de la base viennent des variables d'environnement. Sous PowerShell :
 
-Le module core et installe le JAR dans le repository local (~/.m2/repository/chijouProjects/core/).
+    $env:DB_USER="votre_utilisateur"
+    $env:DB_PASSWORD="votre_mot_de_passe"
 
-Le module api et installe son JAR (~/.m2/repository/chijouProjects/api/).
+## Build et tests
 
-## Lancer l’API
+À la racine du projet :
 
-Pour démarrer le serveur Spring Boot (module api):
+    ./mvnw clean verify
 
-cd api
-mvn spring-boot:run
+Cela compile les trois modules et exécute tous les tests (les tests de `cnhash-app` ont besoin des variables `DB_USER` et `DB_PASSWORD`).
 
-Ou en exécutant directement le JAR:
-java -jar target/api-0.0.1-SNAPSHOT.jar
+## Lancer l'application
 
-Le serveur sera disponible par défaut sur http://localhost:8081.
+Après le build :
 
-## Tests
+    java -jar cnhash-app/target/cnhash-app-0.0.1-SNAPSHOT.jar
 
-Chaque module contient des tests unitaires.
-Pour exécuter tous les tests:
+Ou depuis `cnhash-app` : `../mvnw spring-boot:run`
 
-mvn test
+L'application écoute sur http://localhost:8081. Vérification : http://localhost:8081/actuator/health doit répondre `{"status":"UP"}`.
 
 ## Dépendances principales
 
-Spring Boot 3.5.11 : framework principal pour l’API
-
-JUnit 4 / 5 : pour les tests unitaires
-
-Lombok : pour générer automatiquement getters/setters, constructeurs, etc.
+* Spring Boot 3.5.11
+* PostgreSQL (pilote JDBC)
+* JUnit 5
+* Lombok (module `api`)
 
 ## Prochaines étapes
 
-Ajouter les classes métier dans core
-
-Ajouter les contrôleurs REST dans api
-
-Configurer la connexion à la base de données si nécessaire
-
-Ajouter Swagger pour documenter l’API
+* `HashService` et `VerificationService` dans `core`
+* Endpoints `POST /api/v1/hash` et `POST /api/v1/hash/verify`
+* Authentification par clé API
+* Journal d'audit, limitation de débit
+* Documentation Swagger
 
 ## Contact
 
-Projet créé par DUBOIS ROGER CHIJOU NENGOU
-Email : duro.chijou@gmail.com
+Projet créé par Dubois Roger Chijou Nengou, duro.chijou@gmail.com
