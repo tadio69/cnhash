@@ -31,3 +31,11 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Secrets locaux
+.env
+env-local.ps1
+
+# Systèmes
+.DS_Store
+Thumbs.db
