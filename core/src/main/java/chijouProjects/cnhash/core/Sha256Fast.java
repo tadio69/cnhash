@@ -1,4 +1,4 @@
-package chijouProjects;
+package chijouProjects.cnhash.core;
 
 import java.io.IOException;
 import java.io.InputStream;
