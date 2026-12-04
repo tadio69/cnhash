@@ -15,9 +15,8 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * La JVM ({@link MessageDigest}) sert ici d'oracle de test uniquement : elle n'est jamais utilisée en production.
+ * La JVM ({@link MessageDigest}) sert ici d'oracle de test uniquement : elle ne calcule jamais de hash en production.
  */
-
 public class Sha256Test {
     private static byte[] jdk(byte[] data) {
         try {
